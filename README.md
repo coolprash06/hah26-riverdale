@@ -2,78 +2,88 @@
 
 **See the crunch before it hits.**
 
-Ahead helps university students decide what to study today, spot overloaded weeks, and catch up when a plan slips. It connects a student's deadlines, available time, course material, and learning difficulties in one place.
+Three deadlines next week. A quiz you haven't revised for. Yesterday's work still unfinished. Ahead helps university students work out what to do today and how to catch up before the week gets out of hand.
 
-Built by **Team Riverdale** for **Hack After Hours 2026**, in the **EdTech / Future of Learning** track.
+Built by **Team Riverdale** for **Hack After Hours 2026** · **EdTech / Future of Learning**.
 
-## The problem
+## Why we built it
 
-A deadline calendar tells you when work is due. It doesn't tell you whether you have enough time to finish it, what to move when you miss a day, or which topics need more attention. During assignment and exam season, those decisions pile up across several subjects at once.
+Keeping track of deadlines is only part of the problem. Students also need to know whether the work fits into their week, what to move when they fall behind, and which topics deserve more time.
 
-Ahead turns that workload into a daily plan and keeps adjusting it as the student works. Its student profile, called **Your Twin**, also connects what happens while studying to what gets scheduled next.
+Ahead brings those decisions into one study plan. It uses deadlines, available hours, actual progress, and a subject-specific student profile called **Your Twin**.
 
-## What the prototype does
+## What you can do
 
-| Feature | What the student can do |
+| Feature | How it helps |
 | --- | --- |
-| Course handout import | Upload a PDF, review extracted assessments, dates, weightages, and syllabus topics, then add them to the plan. Unannounced dates stay TBA. |
-| Daily planning | Get tasks sized to available study hours. Mark work done, log actual time, or choose **Not today** to reschedule it. Missed work rolls forward. |
-| Crunch forecast | See eight weeks of upcoming workload, comparing hours of work against available study time across subjects. |
-| Early warnings | See which assessments are at risk, why, and a recovery plan that can add study time and rebalance the schedule. |
-| Your Twin | Review and edit subject strengths, weak topics, grades, goals, explanation preferences, and study habits. Student edits are protected from automatic updates. |
-| Course-material chat | Ask questions against indexed course material, read cited passages, and get explanations adapted to the subject profile. Follow-up checks help identify what is still unclear. |
-| Twin Curator | Review proposed profile changes from a chat session before accepting them. |
-| Revision priorities | Give weak topics more revision time and adjust session length and internal deadlines to the student's habits. Exam-topic scores also affect revision when prediction data is available. |
+| Import a course handout | Upload a PDF and review the extracted dates, assessments, weightages, and syllabus before adding them. Dates marked TBA stay unset. |
+| Get a daily plan | Break work into smaller tasks that fit your available hours. Log time spent or choose **Not today** to reschedule. Missed work rolls forward. |
+| See busy weeks ahead | Compare eight weeks of workload with available study time across subjects. |
+| Catch slipping deadlines | See the assessments at risk, the reasons, and a recovery plan you can apply. |
+| Build Your Twin | Review and edit your strengths, weak topics, goals, and study preferences for each subject. Ahead also learns from task history and time logs. |
+| Ask about course material | Get explanations with cited passages from indexed lectures and other course material. Ask for another approach when something doesn't click. |
+| Adjust revision | Give weak topics more time and fit revision to your usual session length. Review proposed profile changes from chat before accepting them. |
 
-The interface includes a voxel student character, an editable character sheet, subject pages, and a topic map with prerequisites.
+For example, if you keep postponing an assignment, Ahead moves the remaining work, recalculates its risk, and offers recovery steps. If a chat reveals that you're struggling with a topic, an accepted profile update gives it more revision time. Your level in one subject does not set your level in another, and automatic updates cannot overwrite fields you've set yourself.
 
-### Exam-topic ranking: implemented, awaiting populated results
+### Exam-topic ranking
 
-The predictor extracts question references from past papers and ranks topics using **40% past-paper frequency, 20% recency, 30% lecture emphasis, and 10% notes coverage**. It explains each ranking and can generate practice questions with cited AI model answers. Students can also upload past papers from a subject page.
+The predictor uses past papers and taught material to suggest revision priorities. Its score combines **40% frequency, 20% recency, 30% lecture emphasis, and 10% notes coverage**. It can explain rankings and generate practice questions with cited AI answers. When prediction data is available, those scores feed the revision plan.
 
-These are revision priorities, not guarantees about an upcoming exam. In this checkout, every committed prediction file is empty: there are no saved rankings, generated questions, or measured prediction results yet.
+**Current status:** the pipeline and interface are implemented, but the saved prediction files are empty. There are no published prediction results yet; scores should not be read as guarantees of exam content.
 
-## How the pieces connect
+## How it works
 
-If a student repeatedly postpones an assignment, Ahead reschedules the remaining tasks, updates the risk warning, and offers a recovery plan. If a student struggles with a topic in chat, they can accept a profile update; that topic then receives more revision time. The profile is separate for each subject, so needing simpler explanations in one course does not set the level for every course.
-
-## Architecture
-
-| Layer | Responsibility |
+| Part | Role |
 | --- | --- |
-| Next.js App Router + React | Today, Plan, Subjects, Your Twin, and course import screens; server API routes for AI requests. |
-| Browser localStorage | Student profile, assessments, tasks, progress, chat-derived profile updates, and uploaded past-paper records. No account is required. |
-| TypeScript planning engine | Task breakdown, scheduling, time-estimate correction, crunch forecasts, risk scores, and recovery plans. These calculations run without an LLM. |
-| Groq / Gemini | Structured extraction, task steps, adapted explanations, profile proposals, and generated questions. Outputs are checked with Zod schemas. |
-| Qdrant Cloud | Course-material retrieval using dense semantic search and BM25 keyword search, combined with reciprocal rank fusion. |
-| Ingestion scripts | Read material, split it into cited passages, build topic maps, and index each subject in its own collection. Queries also filter by subject. |
+| Next.js + React | The interface and server routes for AI requests. |
+| Browser localStorage | Student profile, tasks, progress, and uploaded past-paper records. No account needed. |
+| TypeScript planning engine | Scheduling, workload forecasts, risk scores, and recovery plans. |
+| Groq + Gemini | Read documents, generate task steps, adapt explanations, and propose profile changes. Zod checks the response structure. |
+| Qdrant Cloud | Search course passages using semantic and keyword search, then return sources for the answer. Each subject has its own collection and query filter. |
+| Ingestion scripts | Split course material into cited passages, index it, and build topic maps with prerequisites. |
 
-The LLM handles unstructured documents and explanations. Scheduling and scoring stay in ordinary code so the same inputs produce the same plan and the reasons can be inspected.
+We use language models for documents and explanations because their wording varies. Scheduling and scoring use ordinary code so we can inspect the calculations and explain what changed.
 
-### Model routing
+<details>
+<summary>Models and request handling</summary>
 
 | Job | Configured model / service |
 | --- | --- |
-| Live chat, handout extraction, onboarding, task steps | `openai/gpt-oss-120b` through Groq, unless overridden by `GROQ_MODEL`. |
-| Twin Curator and profile summary | `openai/gpt-oss-20b` through Groq, unless overridden by `GROQ_FALLBACK_MODEL`. |
-| Ingestion topic mapping, offline prediction, in-app past-paper extraction | Gemini Flash by default; the model ID is configurable. Build jobs can use `BUILD_MODEL` or `GROQ_BUILD_MODEL`. |
-| Figure captions during ingestion | `qwen/qwen3.8-27b` through Groq by default, configurable with `GROQ_VISION_MODEL`. |
-| Retrieval | `sentence-transformers/all-minilm-l6-v2` and `qdrant/bm25` through Qdrant Cloud Inference. |
+| Chat, handout extraction, onboarding, task steps | `openai/gpt-oss-120b` through Groq. |
+| Twin Curator and profile summary | `openai/gpt-oss-20b` through Groq. |
+| Topic mapping, offline prediction, past-paper extraction | Gemini Flash by default, with configurable model IDs. |
+| Figure captions during ingestion | `qwen/qwen3.8-27b` through Groq by default. |
+| Retrieval | `sentence-transformers/all-minilm-l6-v2` and `qdrant/bm25` through Qdrant Cloud Inference, combined with reciprocal rank fusion. |
 
-Rate-limit handling reports retries and labels fallback results. Saved demo answers are supported, but the committed demo-answer cache is currently empty. The routes above describe the implementation; they do not imply that every model path has been evaluated.
+Model overrides are listed in the setup section below. The app reports rate-limit retries and labels fallback results. It supports saved demo answers, although that cache is currently empty. Not every provider path has been evaluated.
+
+</details>
 
 ## What we tested
 
-The committed [handout extraction report](eval/results/extraction.md) compares extracted rows with hand-checked answers for three BITS course handouts: Operating Systems, Principles of Programming Languages, and Theory of Computation. Each handout was run three times. A row counts as correct only when both its date and weightage match; TBA must remain unset.
+We compared handout extraction against hand-checked answers for **Operating Systems, Principles of Programming Languages, and Theory of Computation**. Each handout was tested three times: 14 assessment rows per round, 42 checks in total. Both the date and weightage had to match, and TBA dates had to stay unset.
 
-| Model | Correct rows across repeated runs | Failed calls | Average latency of successful calls |
+| Model | Correct rows | Failed calls | Average successful response |
 | --- | --- | --- | --- |
 | gpt-oss-120b | 42 / 42 | 0 / 9 | 4.84 seconds |
 | gpt-oss-20b | 27 / 42 | 3 / 9 | 4.51 seconds |
 
-The [smaller-model report](eval/results/extraction-gpt-oss-20b.md) records structured-output and truncation failures. Failed calls count as missed rows. A synthetic sample handout was tested separately and is excluded from these totals. This small test supports the choice of the larger extraction model; it does not establish accuracy on arbitrary university documents.
+The smaller model had structured-output and truncation failures; failed calls count as missed rows. This is why we chose the larger model for extraction. These results cover three handouts, not all university documents. The generated sample handout was tested separately and is excluded here.
 
-The repository also contains a subject-isolation check and an exam-predictor evaluation script. The latter supports leave-one-exam-out and chronological comparisons against baselines, but there is no committed result report yet. There is also no committed risk-prediction accuracy report or student outcome study. Risk percentages currently come from fixed logistic weights over pace, workload pressure, postponements, and deadline-week load; they are not validated probabilities of a real student missing a deadline.
+Full reports: [main model](eval/results/extraction.md) · [smaller model](eval/results/extraction-gpt-oss-20b.md).
+
+The repository also includes subject-isolation checks and an exam-predictor evaluation script. No predictor accuracy report or real-student outcome study is included yet. Risk scores use fixed weights over pace, workload pressure, postponements, and weekly load; they have not been calibrated against real student outcomes.
+
+## Try it in a few minutes
+
+1. Open **Today** and expand a risk warning to see its reasons and recovery steps.
+2. Choose **Not today** on a task, or **Skip to next day** in the footer. Check how the plan changes.
+3. In **Your Twin**, edit a subject's strength or weak topics, then inspect the revision adjustments in **Plan**.
+4. With course material indexed, open **Subjects**, ask a course question, and inspect its citations.
+5. Use **Add course** to review and import a sample or uploaded handout.
+
+**Reset demo** replaces the current browser state with the seeded student.
 
 ## Run locally
 
@@ -88,6 +98,9 @@ npm run dev
 ```
 
 Open [localhost:3000](http://localhost:3000). The seeded demo provides courses, deadlines, and study history so the planning screens have something to show immediately. AI requests need valid provider credentials; live course chat also needs an indexed Qdrant collection.
+
+<details>
+<summary>Environment variables, course material, and checks</summary>
 
 Set these values in `.env.local`:
 
@@ -153,6 +166,8 @@ npx tsx eval/predict-eval.mts
 
 For extraction evaluation, place each original PDF beside its matching `data/handouts/*.truth.json`. Predictor evaluation requires populated prediction output first.
 
+</details>
+
 ## Data, credits, and licenses
 
 The demo uses seeded student records, BITS course-handout evaluation schemes, and a generated sample handout. Course-material retrieval uses supplied lecture transcripts, with ingestion support for slides, tutorials, notes, and papers. No public student dataset or trained student-outcome model is included. Course documents remain the property of their authors; no redistribution license is asserted for them.
@@ -168,11 +183,11 @@ The demo uses seeded student records, BITS course-handout evaluation schemes, an
 
 Exact dependency versions and package license declarations are recorded in [package-lock.json](package-lock.json). This repository does not currently include a license for the team's own code.
 
-## Privacy and current limits
+## Privacy and limits
 
-The student state lives in this browser's localStorage, with no server-side student database or cross-device sync. AI features send the relevant profile fields and request text to the selected provider. Course retrieval sends queries to Qdrant, and ingestion uploads course passages to the index. This is not an entirely offline application.
+Student state stays in this browser, with no server-side student database or cross-device sync. AI requests send the relevant profile fields and text to the selected provider. Course retrieval sends queries to Qdrant; ingestion uploads course passages to its index.
 
-The prototype does not include submission-screenshot verification, lecture-audio transcription, or reinforcement learning from final grades. Notes coverage measures whether topics appear in indexed notes; it does not verify that the notes are factually correct. Figures can be captioned during ingestion, but there is no course-image serving route in this checkout.
+Notes coverage checks which topics appear in notes, not whether those notes are correct. Screenshot verification, audio transcription, and reinforcement learning from final grades are not implemented. Figures can be captioned during ingestion, but this version does not serve the original images in chat.
 
 ## Team
 
