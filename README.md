@@ -191,6 +191,12 @@ Notes coverage checks which topics appear in notes, not whether those notes are 
 
 ## Team
 
+
 **Riverdale** — Hack After Hours 2026, BITS Pilani Dubai Campus.
 
-Member names and individual roles are awaiting confirmation from the team.
+| Member | Contribution |
+| --- | --- |
+| Prashanth Ananthakrishnan | Lead developer. Built most of the application and led the technical implementation. |
+| Krish Anand | Contributed to topic discussions and helped shape the project idea and feature direction. |
+| Sanjit Madankumar | Helped explore potential topics and identify the problem the project should address. |
+| Dharan Chamarthi | Helped find and discuss project topics and contributed to the initial idea selection. |
